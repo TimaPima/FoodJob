@@ -1,0 +1,114 @@
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  max-width: 720px;
+  margin: 2em auto;
+  padding: 0 1em;
+  color: #222;
+  line-height: 1.5;
+}
+h1 { font-size: 1.5em; margin-bottom: 1em; }
+
+#poduct {
+  width: 100%;
+  padding: .6em .8em;
+  font-size: 1em;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+#poduct:focus { outline: 2px solid #0366d6; outline-offset: -1px; }
+
+#go {
+  padding: .6em 1.2em;
+  font-size: 1em;
+  margin-top: .5em;
+  border: none;
+  border-radius: 6px;
+  background: #0366d6;
+  color: #fff;
+  cursor: pointer;
+}
+#go:hover:not(:disabled) { background: #0250a8; }
+#go:disabled { opacity: .5; cursor: wait; }
+
+#status {
+  color: #666;
+  font-size: .9em;
+  margin: 1em 0;
+  min-height: 1.2em;
+}
+
+.recipe {
+  padding: .8em 0;
+  border-bottom: 1px solid #eee;
+}
+.recipe:last-child { border-bottom: none; }
+.recipe a {
+  color: #0366d6;
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: 500;
+}
+.recipe a:hover { text-decoration: underline; }
+
+.meta { color: #666; font-size: .9em; }
+.missing { color: #a00; }
+.ready   { color: #080; }
+
+#detail {
+  margin-top: 2em;
+  padding-top: 1em;
+  border-top: 2px solid #333;
+}
+#detail h2 { margin: 0 0 .3em; }
+#detail h3 { margin: 1.2em 0 .4em; }
+#detail ul, #detail ol { padding-left: 1.4em; }
+
+.hidden { display: none; }
+
+/* --- Стили для Т9 подсказок --- */
+.search-container {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+}
+
+.search-container input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#suggestions {
+  display: none; /* Скрыто по умолчанию */
+  position: absolute;
+  top: 100%; /* Сразу под инпутом */
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  z-index: 1000;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+#suggestions li {
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #eee;
+  color: #333;
+}
+
+#suggestions li:last-child {
+  border-bottom: none;
+}
+
+#suggestions li:hover {
+  background-color: #f0f7ff;
+  color: #0366d6;
+}

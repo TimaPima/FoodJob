@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Что приготовить</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <h1>Что приготовить из того, что есть</h1>
+
+  <div class="search-container">
+    <input id="poduct" placeholder="курица, лук, яйца" autocomplete="off">
+    <ul id="suggestions"></ul>
+  </div>
+  <button id="go">Найти</button>
+
+  <div id="status"></div>
+  <div id="results"></div>
+  <div id="detail" class="hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
