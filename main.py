@@ -5,7 +5,7 @@ import sqlite3
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 
-DB_PATH = "food_100.db"
+DB_PATH = "food.db"
 PORT = 5010
 
 ALIASES = {
