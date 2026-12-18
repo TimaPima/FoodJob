@@ -10,13 +10,25 @@
 
   <h1>Что приготовить из того, что есть</h1>
 
-  <div class="search-container">
-    <input id="poduct" placeholder="курица, лук, яйца" autocomplete="off">
-    <ul id="suggestions"></ul>
+  <label for="product" class="sr-only">Введите ингредиенты через запятую</label>
+  <div class="search-row">
+    <div class="search-container">
+      <input
+        id="product"
+        type="text"
+        placeholder="курица, лук, яйца"
+        autocomplete="off"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="suggestions"
+      >
+      <ul id="suggestions" role="listbox"></ul>
+    </div>
+    <button id="go" type="button">Найти</button>
   </div>
-  <button id="go">Найти</button>
 
-  <div id="status"></div>
+  <div id="status" aria-live="polite"></div>
   <div id="results"></div>
   <div id="detail" class="hidden"></div>
 

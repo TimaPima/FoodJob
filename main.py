@@ -5,19 +5,37 @@ import sqlite3
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 
-DB_PATH = "food.db"
-PORT = 5010
+DB_PATH = os.getenv("DB_PATH", "food.db")
+HOST = os.getenv("HOST", "127.0.0.1")
+PORT = int(os.getenv("PORT", "5010"))
+DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "")
 
 ALIASES = {
     "яйца": "яйцо",
     "яйцо куриное": "яйцо",
     "яйца куриные": "яйцо",
     "картошка": "картофель",
+    "картофеля": "картофель",
     "помидоры": "помидор",
+    "томат": "помидор",
     "томаты": "помидор",
     "огурцы": "огурец",
     "лук репчатый": "лук",
+    "чеснока": "чеснок",
+    "гриб": "грибы",
+    "шампиньоны": "грибы",
+    "макарон": "макароны",
+    "спагетти": "макароны",
+    "паста": "макароны",
+    "куриное филе": "курица",
+    "курицы": "курица",
+    "говядины": "говядина",
+    "свинины": "свинина",
+    "сыра": "сыр",
 }
+
+_INGREDIENTS_CACHE = None
 
 
 def norm_text(s: str) -> str:
@@ -31,10 +49,25 @@ def norm_ing(s: str) -> str:
     return ALIASES.get(n, n)
 
 
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
+def get_db() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
+
+
+def get_ingredients_cache():
+    global _INGREDIENTS_CACHE
+    if _INGREDIENTS_CACHE is None:
+        conn = get_db()
+        try:
+            rows = conn.execute(
+                "SELECT name FROM ingredients ORDER BY name COLLATE NOCASE"
+            ).fetchall()
+        finally:
+            conn.close()
+        _INGREDIENTS_CACHE = [(r["name"], norm_text(r["name"])) for r in rows]
+    return _INGREDIENTS_CACHE
 
 
 def fetch_all_recipes_with_ings(conn: sqlite3.Connection):
@@ -50,7 +83,7 @@ def fetch_all_recipes_with_ings(conn: sqlite3.Connection):
         FROM recipes r
         LEFT JOIN recipe_ingredients ri ON ri.recipe_id = r.id
         LEFT JOIN ingredients i ON i.id = ri.ingredient_id
-        ORDER BY r.id
+        ORDER BY r.id, i.name COLLATE NOCASE
     """).fetchall()
 
     grouped = {}
@@ -87,7 +120,7 @@ def fetch_all_recipes_with_ings(conn: sqlite3.Connection):
 
 
 def search_recipes(query: str, limit: int = 10):
-    user_terms = [norm_ing(x) for x in query.split(",") if norm_ing(x)]
+    user_terms = list({norm_ing(x) for x in query.split(",") if norm_ing(x)})
     if not user_terms:
         return []
 
@@ -107,7 +140,8 @@ def search_recipes(query: str, limit: int = 10):
         missing = []
         for ing in ings:
             ing_norm = ing["norm"]
-            ok = any(ing_norm == u or u in ing_norm.split() for u in user_terms)
+            ing_words = set(ing_norm.split())
+            ok = any(ing_norm == u or u in ing_words for u in user_terms)
             if ok:
                 matched += 1
             else:
@@ -129,7 +163,8 @@ def search_recipes(query: str, limit: int = 10):
 
 
 app = Flask(__name__)
-CORS(app)
+if CORS_ORIGINS:
+    CORS(app, origins=[o.strip() for o in CORS_ORIGINS.split(",") if o.strip()])
 
 
 @app.route("/")
@@ -157,17 +192,12 @@ def api_suggest():
     if not q:
         return jsonify([])
 
-    conn = get_db()
-    try:
-        rows = conn.execute("SELECT name FROM ingredients ORDER BY name COLLATE NOCASE").fetchall()
-    finally:
-        conn.close()
-
-    suggest_list = [r["name"] for r in rows]
-    starts = [name for name in suggest_list if norm_text(name).startswith(q)]
+    items = get_ingredients_cache()
+    starts = [name for name, norm in items if norm.startswith(q)]
+    starts_set = set(starts)
     in_words = [
-        name for name in suggest_list
-        if name not in starts and any(w.startswith(q) for w in norm_text(name).split())
+        name for name, norm in items
+        if name not in starts_set and any(w.startswith(q) for w in norm.split())
     ]
     return jsonify((starts + in_words)[:6])
 
@@ -188,6 +218,7 @@ def api_recipe(rid):
             FROM recipe_ingredients ri
             JOIN ingredients i ON i.id = ri.ingredient_id
             WHERE ri.recipe_id = ?
+            ORDER BY i.name COLLATE NOCASE
         """, (rid,)).fetchall()
     finally:
         conn.close()
@@ -217,4 +248,4 @@ if __name__ == "__main__":
     if not os.path.exists(DB_PATH):
         print(f"❌ База данных не найдена: {DB_PATH}")
     else:
-        app.run(host="0.0.0.0", port=PORT, debug=True)
+        app.run(host=HOST, port=PORT, debug=DEBUG)

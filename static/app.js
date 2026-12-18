@@ -2,27 +2,30 @@
 
 const API = "";
 
-const input         = document.getElementById("poduct");
+const input         = document.getElementById("product");
 const goBtn         = document.getElementById("go");
 const statusEl      = document.getElementById("status");
 const resultsEl     = document.getElementById("results");
 const detailEl      = document.getElementById("detail");
 const suggestionsEl = document.getElementById("suggestions");
 
-function esc(s) {
-  const amp = String.fromCharCode(38);
-  const lt = String.fromCharCode(60);
-  const gt = String.fromCharCode(62);
-  const quot = String.fromCharCode(34);
-  const apos = String.fromCharCode(39);
+const ESC_MAP = {
+  [String.fromCharCode(38)]: "&amp;",
+  [String.fromCharCode(60)]: "&lt;",
+  [String.fromCharCode(62)]: "&gt;",
+  [String.fromCharCode(34)]: "&quot;",
+  [String.fromCharCode(39)]: "&#39;",
+};
 
-  return String(s)
-    .split(amp).join(amp + "#38;")
-    .split(lt).join(amp + "lt;")
-    .split(gt).join(amp + "gt;")
-    .split(quot).join(amp + "#34;")
-    .split(apos).join(amp + "#39;");
+const ESC_RE = new RegExp(
+  `[${String.fromCharCode(38, 60, 62, 34, 39)}]`,
+  "g"
+);
+
+function esc(s) {
+  return String(s).replace(ESC_RE, (ch) => ESC_MAP[ch]);
 }
+
 
 function setStatus(t) {
   statusEl.textContent = t || "";
@@ -33,12 +36,30 @@ function highlightMatch(text, query) {
   const q = query.trim();
   if (!q) return safeText;
   const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp("(" + escapedQuery + ")", "ig");
+  const re = new RegExp(`(${escapedQuery})`, "ig");
   return safeText.replace(re, "<strong>$1</strong>");
 }
 
+function closeSuggestions() {
+  if (!suggestionsEl) return;
+  suggestionsEl.style.display = "none";
+  suggestionsEl.innerHTML = "";
+  input.setAttribute("aria-expanded", "false");
+  activeSuggestIndex = -1;
+}
+
+function applySuggestion(selectedWord) {
+  const parts = input.value.split(",");
+  const prevParts = parts.slice(0, -1).map((p) => p.trim()).filter(Boolean);
+  prevParts.push(selectedWord);
+  input.value = prevParts.join(", ") + ", ";
+  closeSuggestions();
+  input.focus();
+}
+
 // =========== ПОИСК ===========
-let currentAbort = null;
+let searchAbort = null;
+let recipeAbort = null;
 
 async function doSearch() {
   const q = input.value.trim();
@@ -48,11 +69,11 @@ async function doSearch() {
     return;
   }
 
-  if (suggestionsEl) suggestionsEl.style.display = "none";
+  closeSuggestions();
 
-  if (currentAbort) currentAbort.abort();
-  currentAbort = new AbortController();
-  const signal = currentAbort.signal;
+  if (searchAbort) searchAbort.abort();
+  searchAbort = new AbortController();
+  const signal = searchAbort.signal;
 
   setStatus("Ищу...");
   resultsEl.innerHTML = "";
@@ -64,11 +85,17 @@ async function doSearch() {
       `${API}/search?ing=${encodeURIComponent(q)}&limit=20`,
       { signal }
     );
-    const data = await resp.json();
 
     if (!resp.ok) {
-      throw new Error(data.error || `HTTP ${resp.status}`);
+      let msg = `HTTP ${resp.status}`;
+      try {
+        const errData = await resp.json();
+        if (errData && errData.error) msg = errData.error;
+      } catch (_) {}
+      throw new Error(msg);
     }
+
+    const data = await resp.json();
     if (!Array.isArray(data)) {
       throw new Error("Некорректный ответ сервера");
     }
@@ -77,36 +104,39 @@ async function doSearch() {
       setStatus("Ничего не нашлось — попробуйте другие ингредиенты");
       return;
     }
+
     setStatus(`Найдено: ${data.length}`);
     renderResults(data);
-
   } catch (err) {
     if (err.name === "AbortError") return;
     console.error(err);
     setStatus(err.message || "Ошибка запроса. Проверьте, что сервер запущен.");
   } finally {
-    if (currentAbort && currentAbort.signal === signal) {
-      currentAbort = null;
+    if (searchAbort && searchAbort.signal === signal) {
+      searchAbort = null;
       goBtn.disabled = false;
     }
   }
 }
 
 function renderResults(list) {
-  resultsEl.innerHTML = list.map((r, i) => {
-    const missing = (r.missing && r.missing.length)
-      ? `<div class="meta missing">не хватает: ${esc(r.missing.join(", "))}</div>`
-      : `<div class="meta ready">✅ всё есть</div>`;
-    return `
-      <div class="recipe">
-        <a href="#" data-rid="${r.rid}">${i + 1}. ${esc(r.name)}</a>
-        <span class="meta">(${r.matched}/${r.total})</span>
-        ${missing}
-      </div>`;
-  }).join("");
+  resultsEl.innerHTML = list
+    .map((r, i) => {
+      const missing =
+        r.missing && r.missing.length
+          ? `<div class="meta missing">не хватает: ${esc(r.missing.join(", "))}</div>`
+          : `<div class="meta ready">✅ всё есть</div>`;
+      return `
+        <div class="recipe">
+          <a href="#" data-rid="${esc(r.rid)}">${i + 1}. ${esc(r.name)}</a>
+          <span class="meta">(${esc(r.matched)}/${esc(r.total)})</span>
+          ${missing}
+        </div>`;
+    })
+    .join("");
 
-  resultsEl.querySelectorAll("a[data-rid]").forEach(a => {
-    a.addEventListener("click", e => {
+  resultsEl.querySelectorAll("a[data-rid]").forEach((a) => {
+    a.addEventListener("click", (e) => {
       e.preventDefault();
       showRecipe(Number(a.dataset.rid));
     });
@@ -115,12 +145,18 @@ function renderResults(list) {
 
 // =========== РЕЦЕПТ ===========
 async function showRecipe(rid) {
+  if (!Number.isFinite(rid)) return;
+
+  if (recipeAbort) recipeAbort.abort();
+  recipeAbort = new AbortController();
+  const signal = recipeAbort.signal;
+
   detailEl.classList.remove("hidden");
   detailEl.innerHTML = "<p>Загружаю рецепт...</p>";
   detailEl.scrollIntoView({ behavior: "smooth", block: "start" });
 
   try {
-    const resp = await fetch(`${API}/recipe/${rid}`);
+    const resp = await fetch(`${API}/recipe/${rid}`, { signal });
     if (resp.status === 404) {
       detailEl.innerHTML = "<p>Рецепт не найден</p>";
       return;
@@ -129,29 +165,37 @@ async function showRecipe(rid) {
     const r = await resp.json();
     renderRecipe(r);
   } catch (err) {
+    if (err.name === "AbortError") return;
     console.error(err);
     detailEl.innerHTML = "<p>Не удалось загрузить рецепт</p>";
+  } finally {
+    if (recipeAbort && recipeAbort.signal === signal) {
+      recipeAbort = null;
+    }
   }
 }
 
 function renderRecipe(r) {
   const desc = r.description ? `<p>${esc(r.description)}</p>` : "";
   const meta = [];
-  if (r.time)     meta.push(`⏱ ${esc(r.time)}`);
+  if (r.time) meta.push(`⏱ ${esc(r.time)}`);
   if (r.portions) meta.push(`🍽 ${esc(r.portions)} порций`);
 
-  const ings = (r.ingredients || []).map(item => {
-    if (typeof item === "string") {
-      return `<li>${esc(item)}</li>`;
-    }
-    const name = esc(item.name || "");
-    const qty  = item.quantity ? ` — <span class="qty">${esc(item.quantity)}</span>` : "";
-    return `<li>${name}${qty}</li>`;
-  }).join("");
+  const ings = (r.ingredients || [])
+    .map((item) => {
+      if (typeof item === "string") return `<li>${esc(item)}</li>`;
+      const name = esc(item.name || "");
+      const qty = item.quantity
+        ? ` — <span class="qty">${esc(item.quantity)}</span>`
+        : "";
+      return `<li>${name}${qty}</li>`;
+    })
+    .join("");
 
-  const steps = (r.steps && r.steps.length)
-    ? r.steps.map(s => `<li>${esc(s)}</li>`).join("")
-    : "<li>нет</li>";
+  const steps =
+    r.steps && r.steps.length
+      ? r.steps.map((s) => `<li>${esc(s)}</li>`).join("")
+      : "<li>нет</li>";
 
   detailEl.innerHTML = `
     <h2>${esc(r.name)}</h2>
@@ -162,50 +206,64 @@ function renderRecipe(r) {
   `;
 }
 
-// =========== ВАРИАНТЫ ПРИ ВВОДЕ ===========
+// =========== ПОДСКАЗКИ ПРИ ВВОДЕ ===========
 let suggestTimer = null;
+let suggestAbort = null;
+let activeSuggestIndex = -1;
+
+function updateActiveSuggest(items) {
+  items.forEach((li, idx) => {
+    li.classList.toggle("active", idx === activeSuggestIndex);
+  });
+}
 
 if (suggestionsEl) {
-  input.addEventListener("input", (e) => {
-    const rawVal = e.target.value;
-    const parts = rawVal.split(",");
+  input.addEventListener("input", () => {
+    const parts = input.value.split(",");
     const currentPhrase = parts[parts.length - 1].trim();
 
     if (currentPhrase.length < 2) {
-      suggestionsEl.style.display = "none";
+      closeSuggestions();
       return;
     }
 
     clearTimeout(suggestTimer);
     suggestTimer = setTimeout(async () => {
+      if (suggestAbort) suggestAbort.abort();
+      suggestAbort = new AbortController();
+      const signal = suggestAbort.signal;
+
       try {
-        const resp = await fetch(`${API}/suggest?q=${encodeURIComponent(currentPhrase)}`);
+        const resp = await fetch(
+          `${API}/suggest?q=${encodeURIComponent(currentPhrase)}`,
+          { signal }
+        );
         if (!resp.ok) return;
         const words = await resp.json();
 
         if (!Array.isArray(words) || words.length === 0) {
-          suggestionsEl.style.display = "none";
+          closeSuggestions();
           return;
         }
 
+        activeSuggestIndex = -1;
         suggestionsEl.innerHTML = words
-          .map(w => `<li class="suggest-item" data-word="${esc(w)}">${highlightMatch(w, currentPhrase)}</li>`)
+          .map(
+            (w) =>
+              `<li class="suggest-item" role="option" data-word="${esc(w)}">${highlightMatch(w, currentPhrase)}</li>`
+          )
           .join("");
         suggestionsEl.style.display = "block";
+        input.setAttribute("aria-expanded", "true");
 
-        suggestionsEl.querySelectorAll("li").forEach(li => {
+        suggestionsEl.querySelectorAll("li").forEach((li) => {
           li.addEventListener("mousedown", (ev) => {
             ev.preventDefault();
-            const selectedWord = li.dataset.word;
-            const prevParts = parts.slice(0, -1).map(p => p.trim()).filter(Boolean);
-            prevParts.push(selectedWord);
-            input.value = prevParts.join(", ") + ", ";
-            suggestionsEl.style.display = "none";
-            input.focus();
-
+            applySuggestion(li.dataset.word);
           });
         });
       } catch (err) {
+        if (err.name === "AbortError") return;
         console.error("Ошибка загрузки подсказок:", err);
       }
     }, 150);
@@ -213,7 +271,7 @@ if (suggestionsEl) {
 
   document.addEventListener("click", (e) => {
     if (e.target !== input && !suggestionsEl.contains(e.target)) {
-      suggestionsEl.style.display = "none";
+      closeSuggestions();
     }
   });
 }
@@ -222,8 +280,41 @@ input.focus();
 goBtn.addEventListener("click", doSearch);
 
 input.addEventListener("keydown", (e) => {
+  const items = suggestionsEl
+    ? Array.from(suggestionsEl.querySelectorAll("li"))
+    : [];
+  const isOpen =
+    suggestionsEl &&
+    suggestionsEl.style.display === "block" &&
+    items.length > 0;
+
+  if (isOpen && e.key === "ArrowDown") {
+    e.preventDefault();
+    activeSuggestIndex = (activeSuggestIndex + 1) % items.length;
+    updateActiveSuggest(items);
+    return;
+  }
+
+  if (isOpen && e.key === "ArrowUp") {
+    e.preventDefault();
+    activeSuggestIndex =
+      (activeSuggestIndex - 1 + items.length) % items.length;
+    updateActiveSuggest(items);
+    return;
+  }
+
+  if (isOpen && e.key === "Escape") {
+    e.preventDefault();
+    closeSuggestions();
+    return;
+  }
+
   if (e.key === "Enter") {
     e.preventDefault();
-    doSearch();
+    if (isOpen && activeSuggestIndex >= 0) {
+      applySuggestion(items[activeSuggestIndex].dataset.word);
+    } else {
+      doSearch();
+    }
   }
 });
