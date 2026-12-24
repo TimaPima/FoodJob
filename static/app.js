@@ -318,3 +318,193 @@ input.addEventListener("keydown", (e) => {
     }
   }
 });
+
+
+// =========== АВТОРИЗАЦИЯ И ЛИЧНЫЙ КАБИНЕТ ===========
+const authGuestEl   = document.getElementById("auth-guest");
+const authUserEl    = document.getElementById("auth-user");
+const tabLoginEl    = document.getElementById("tab-login");
+const tabRegEl      = document.getElementById("tab-register");
+const authFormEl    = document.getElementById("auth-form");
+const authEmailEl   = document.getElementById("auth-email");
+const authNameEl    = document.getElementById("auth-username");
+const authPassEl    = document.getElementById("auth-password");
+const authSubmitEl  = document.getElementById("auth-submit");
+const authErrorEl   = document.getElementById("auth-error");
+const userNameEl    = document.getElementById("user-name");
+const userEmailEl   = document.getElementById("user-email");
+const logoutBtnEl   = document.getElementById("logout-btn");
+const fridgeFormEl  = document.getElementById("fridge-form");
+const fridgeNameEl  = document.getElementById("fridge-name");
+const fridgeQtyEl   = document.getElementById("fridge-qty");
+const fridgeUnitEl  = document.getElementById("fridge-unit");
+const fridgeListEl  = document.getElementById("fridge-list");
+const useFridgeBtn  = document.getElementById("use-fridge-btn");
+const fridgeSuggestEl = document.getElementById("fridge-suggestions");
+let fridgeSuggestTimer = null;
+let fridgeSuggestAbort = null;
+
+if (fridgeNameEl && fridgeSuggestEl) {
+  fridgeNameEl.addEventListener("input", () => {
+    const q = fridgeNameEl.value.trim();
+    clearTimeout(fridgeSuggestTimer);
+    if (q.length < 2) {
+      fridgeSuggestEl.innerHTML = "";
+      return;
+    }
+    fridgeSuggestTimer = setTimeout(async () => {
+      if (fridgeSuggestAbort) fridgeSuggestAbort.abort();
+      fridgeSuggestAbort = new AbortController();
+      try {
+        const resp = await fetch(`${API}/suggest?q=${encodeURIComponent(q)}`, {
+          signal: fridgeSuggestAbort.signal,
+        });
+        if (!resp.ok) return;
+        const words = await resp.json();
+        if (!Array.isArray(words)) return;
+        fridgeSuggestEl.innerHTML = words
+          .map((w) => `<option value="${esc(w)}"></option>`)
+          .join("");
+      } catch (err) {
+        if (err.name !== "AbortError") console.error(err);
+      }
+    }, 150);
+  });
+}
+
+
+let authMode = "login";
+let currentFridge = [];
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const isReg = mode === "register";
+  tabLoginEl.classList.toggle("active", !isReg);
+  tabRegEl.classList.toggle("active", isReg);
+  authNameEl.classList.toggle("hidden", !isReg);
+  authNameEl.required = isReg;
+  authSubmitEl.textContent = isReg ? "Зарегистрироваться" : "Войти";
+  authErrorEl.textContent = "";
+}
+
+function renderFridge(items) {
+  currentFridge = items || [];
+  if (!currentFridge.length) {
+    fridgeListEl.innerHTML = `<li class="meta">Холодильник пока пуст</li>`;
+    return;
+  }
+  fridgeListEl.innerHTML = currentFridge
+    .map((item) => {
+      const qtyPart = item.quantity != null
+        ? ` — ${esc(item.quantity)} ${esc(item.unit || "")}`
+        : item.unit ? ` — ${esc(item.unit)}` : "";
+      return `
+        <li>
+          <span>${esc(item.name)}${qtyPart}</span>
+          <button type="button" data-del-id="${esc(item.ingredient_id)}">Удалить</button>
+        </li>`;
+    })
+    .join("");
+
+  fridgeListEl.querySelectorAll("button[data-del-id]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.delId;
+      const resp = await fetch(`${API}/api/profile/fridge/${id}`, { method: "DELETE" });
+      if (resp.ok) {
+        const data = await resp.json();
+        renderFridge(data.fridge);
+      }
+    });
+  });
+}
+
+async function loadProfile() {
+  const meResp = await fetch(`${API}/api/auth/me`);
+  const meData = await meResp.json();
+  if (!meData.user) {
+    authGuestEl.classList.remove("hidden");
+    authUserEl.classList.add("hidden");
+    return;
+  }
+
+  const profResp = await fetch(`${API}/api/profile`);
+  if (!profResp.ok) return;
+  const profData = await profResp.json();
+
+  authGuestEl.classList.add("hidden");
+  authUserEl.classList.remove("hidden");
+  userNameEl.textContent = profData.user.username;
+  userEmailEl.textContent = `(${profData.user.email})`;
+  renderFridge(profData.fridge);
+}
+
+if (tabLoginEl && tabRegEl && authFormEl) {
+  tabLoginEl.addEventListener("click", () => setAuthMode("login"));
+  tabRegEl.addEventListener("click", () => setAuthMode("register"));
+
+  authFormEl.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    authErrorEl.textContent = "";
+
+    const url = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+    const payload = {
+      email: authEmailEl.value.trim(),
+      password: authPassEl.value,
+    };
+    if (authMode === "register") payload.username = authNameEl.value.trim();
+
+    const resp = await fetch(`${API}${url}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      authErrorEl.textContent = data.error || "Ошибка авторизации";
+      return;
+    }
+    authPassEl.value = "";
+    await loadProfile();
+  });
+}
+
+if (logoutBtnEl) {
+  logoutBtnEl.addEventListener("click", async () => {
+    await fetch(`${API}/api/auth/logout`, { method: "POST" });
+    await loadProfile();
+  });
+}
+
+if (fridgeFormEl) {
+  fridgeFormEl.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const resp = await fetch(`${API}/api/profile/fridge`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: fridgeNameEl.value.trim(),
+        quantity: fridgeQtyEl.value,
+        unit: fridgeUnitEl.value.trim(),
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      alert(data.error || "Не удалось сохранить продукт");
+      return;
+    }
+    fridgeNameEl.value = "";
+    fridgeQtyEl.value = "";
+    fridgeUnitEl.value = "";
+    renderFridge(data.fridge);
+  });
+}
+
+if (useFridgeBtn) {
+  useFridgeBtn.addEventListener("click", () => {
+    if (!currentFridge.length) return;
+    input.value = currentFridge.map((x) => x.name).join(", ");
+    doSearch();
+  });
+}
+
+loadProfile();

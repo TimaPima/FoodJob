@@ -10,6 +10,44 @@
 
   <h1>Что приготовить из того, что есть</h1>
 
+  <section id="auth-panel" class="card">
+    <div id="auth-guest">
+      <div class="tabs">
+        <button type="button" id="tab-login" class="active">Вход</button>
+        <button type="button" id="tab-register">Регистрация</button>
+      </div>
+
+      <form id="auth-form">
+        <input id="auth-email" type="email" placeholder="Email" required>
+        <input id="auth-username" type="text" placeholder="Имя" class="hidden">
+        <input id="auth-password" type="password" placeholder="Пароль (от 6 символов)" required>
+        <button type="submit" id="auth-submit">Войти</button>
+      </form>
+      <div id="auth-error" class="meta missing"></div>
+    </div>
+
+    <div id="auth-user" class="hidden">
+      <div class="cabinet-header">
+        <div>
+          <strong>Личный кабинет:</strong> <span id="user-name"></span>
+          <span class="meta" id="user-email"></span>
+        </div>
+        <button type="button" id="logout-btn">Выйти</button>
+      </div>
+
+      <h3>Мой холодильник</h3>
+      <form id="fridge-form" class="fridge-form">
+        <input id="fridge-name" type="text" list="fridge-suggestions" placeholder="Продукт (например, яйцо)" required>
+        <datalist id="fridge-suggestions"></datalist>
+        <input id="fridge-qty" type="number" step="any" min="0" placeholder="Кол-во">
+        <input id="fridge-unit" type="text" placeholder="Ед. (шт, г, мл)">
+        <button type="submit">Сохранить</button>
+      </form>
+      <ul id="fridge-list"></ul>
+      <button type="button" id="use-fridge-btn">Подставить продукты из холодильника в поиск</button>
+    </div>
+  </section>
+
   <label for="product" class="sr-only">Введите ингредиенты через запятую</label>
   <div class="search-row">
     <div class="search-container">

@@ -1,170 +1,45 @@
-import os
-import re
 import json
-import sqlite3
-from flask import Flask, request, jsonify, render_template
-from flask_cors import CORS
+import os
+from functools import wraps
+from flask import Flask, jsonify, render_template, request, session
 
-DB_PATH = os.getenv("DB_PATH", "food.db")
+from database import DB_PATH, get_db
+from services.auth import (
+    add_or_update_fridge_item,
+    authenticate_user,
+    ensure_auth_tables,
+    get_user_by_id,
+    get_user_fridge,
+    register_user,
+    remove_fridge_item,
+)
+from services.search import search_recipes, suggest_ingredients
+
 HOST = os.getenv("HOST", "127.0.0.1")
 PORT = int(os.getenv("PORT", "5010"))
 DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
-CORS_ORIGINS = os.getenv("CORS_ORIGINS", "")
-
-ALIASES = {
-    "яйца": "яйцо",
-    "яйцо куриное": "яйцо",
-    "яйца куриные": "яйцо",
-    "картошка": "картофель",
-    "картофеля": "картофель",
-    "помидоры": "помидор",
-    "томат": "помидор",
-    "томаты": "помидор",
-    "огурцы": "огурец",
-    "лук репчатый": "лук",
-    "чеснока": "чеснок",
-    "гриб": "грибы",
-    "шампиньоны": "грибы",
-    "макарон": "макароны",
-    "спагетти": "макароны",
-    "паста": "макароны",
-    "куриное филе": "курица",
-    "курицы": "курица",
-    "говядины": "говядина",
-    "свинины": "свинина",
-    "сыра": "сыр",
-}
-
-_INGREDIENTS_CACHE = None
-
-
-def norm_text(s: str) -> str:
-    s = (s or "").lower().replace("ё", "е")
-    s = re.sub(r"[^а-яa-z0-9\s]", " ", s)
-    return " ".join(s.split())
-
-
-def norm_ing(s: str) -> str:
-    n = norm_text(s)
-    return ALIASES.get(n, n)
-
-
-def get_db() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
-
-
-def get_ingredients_cache():
-    global _INGREDIENTS_CACHE
-    if _INGREDIENTS_CACHE is None:
-        conn = get_db()
-        try:
-            rows = conn.execute(
-                "SELECT name FROM ingredients ORDER BY name COLLATE NOCASE"
-            ).fetchall()
-        finally:
-            conn.close()
-        _INGREDIENTS_CACHE = [(r["name"], norm_text(r["name"])) for r in rows]
-    return _INGREDIENTS_CACHE
-
-
-def fetch_all_recipes_with_ings(conn: sqlite3.Connection):
-    """Возвращает список рецептов вместе с их ингредиентами из связанных таблиц."""
-    rows = conn.execute("""
-        SELECT
-            r.id AS rid,
-            r.title AS name,
-            r.cooking_time_min,
-            r.steps_json,
-            i.name AS ing_name,
-            ri.amount AS ing_amount
-        FROM recipes r
-        LEFT JOIN recipe_ingredients ri ON ri.recipe_id = r.id
-        LEFT JOIN ingredients i ON i.id = ri.ingredient_id
-        ORDER BY r.id, i.name COLLATE NOCASE
-    """).fetchall()
-
-    grouped = {}
-    for row in rows:
-        rid = row["rid"]
-        if rid not in grouped:
-            try:
-                steps = json.loads(row["steps_json"] or "[]")
-            except json.JSONDecodeError:
-                steps = []
-
-            cook_min = row["cooking_time_min"]
-            time_str = f"{cook_min} минут" if cook_min is not None else ""
-
-            grouped[rid] = {
-                "rid": rid,
-                "name": row["name"],
-                "time": time_str,
-                "portions": "",
-                "description": "",
-                "steps": steps,
-                "ingredients": [],
-            }
-
-        if row["ing_name"]:
-            ing_clean = row["ing_name"].strip()
-            grouped[rid]["ingredients"].append({
-                "name": ing_clean,
-                "quantity": (row["ing_amount"] or "").strip(),
-                "norm": norm_ing(ing_clean),
-            })
-
-    return list(grouped.values())
-
-
-def search_recipes(query: str, limit: int = 10):
-    user_terms = list({norm_ing(x) for x in query.split(",") if norm_ing(x)})
-    if not user_terms:
-        return []
-
-    conn = get_db()
-    try:
-        recipes = fetch_all_recipes_with_ings(conn)
-    finally:
-        conn.close()
-
-    results = []
-    for r in recipes:
-        ings = r["ingredients"]
-        if not ings:
-            continue
-
-        matched = 0
-        missing = []
-        for ing in ings:
-            ing_norm = ing["norm"]
-            ing_words = set(ing_norm.split())
-            ok = any(ing_norm == u or u in ing_words for u in user_terms)
-            if ok:
-                matched += 1
-            else:
-                missing.append(ing["name"])
-
-        if matched > 0:
-            total = len(ings)
-            results.append({
-                "rid": r["rid"],
-                "name": r["name"],
-                "matched": matched,
-                "total": total,
-                "missing": missing,
-                "ratio": round(matched / total, 3),
-            })
-
-    results.sort(key=lambda x: (-x["matched"], len(x["missing"]), -x["ratio"]))
-    return results[:limit]
-
 
 app = Flask(__name__)
-if CORS_ORIGINS:
-    CORS(app, origins=[o.strip() for o in CORS_ORIGINS.split(",") if o.strip()])
+app.secret_key = os.getenv("SECRET_KEY", "dev-change-me-in-prod")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+
+def format_amount(qty, unit) -> str:
+    if qty is None:
+        return "по вкусу"
+    qty_str = str(int(qty)) if float(qty).is_integer() else str(qty)
+    return f"{qty_str} {unit}".strip() if unit else qty_str
+
+
+def login_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user_id = session.get("user_id")
+        if not user_id or not get_user_by_id(user_id):
+            return jsonify({"error": "Требуется вход в аккаунт"}), 401
+        return fn(*args, **kwargs)
+    return wrapper
 
 
 @app.route("/")
@@ -182,70 +57,139 @@ def api_search():
             return jsonify({"error": "limit должен быть целым числом от 1 до 50"}), 400
     except ValueError:
         return jsonify({"error": "limit должен быть целым числом от 1 до 50"}), 400
-
     return jsonify(search_recipes(q, limit=limit))
 
 
 @app.route("/suggest")
 def api_suggest():
-    q = norm_text(request.args.get("q", ""))
-    if not q:
-        return jsonify([])
-
-    items = get_ingredients_cache()
-    starts = [name for name, norm in items if norm.startswith(q)]
-    starts_set = set(starts)
-    in_words = [
-        name for name, norm in items
-        if name not in starts_set and any(w.startswith(q) for w in norm.split())
-    ]
-    return jsonify((starts + in_words)[:6])
+    return jsonify(suggest_ingredients(request.args.get("q", ""), limit=6))
 
 
 @app.route("/recipe/<int:rid>")
-def api_recipe(rid):
-    conn = get_db()
-    try:
+def api_recipe(rid: int):
+    with get_db() as conn:
         row = conn.execute(
-            "SELECT id, title, cooking_time_min, steps_json FROM recipes WHERE id = ?",
-            (rid,)
+            """
+            SELECT id, title, description, portions, cooking_time_min, steps_json
+            FROM recipes
+            WHERE id = ?
+            """,
+            (rid,),
         ).fetchone()
         if not row:
             return jsonify({"error": "not found"}), 404
 
-        ing_rows = conn.execute("""
-            SELECT i.name, ri.amount
+        ing_rows = conn.execute(
+            """
+            SELECT i.name, ri.quantity, ri.unit
             FROM recipe_ingredients ri
             JOIN ingredients i ON i.id = ri.ingredient_id
             WHERE ri.recipe_id = ?
             ORDER BY i.name COLLATE NOCASE
-        """, (rid,)).fetchall()
-    finally:
-        conn.close()
+            """,
+            (rid,),
+        ).fetchall()
 
     try:
         steps = json.loads(row["steps_json"] or "[]")
     except json.JSONDecodeError:
         steps = []
 
-    cook_min = row["cooking_time_min"]
-    time_str = f"{cook_min} минут" if cook_min is not None else ""
-
     return jsonify({
         "name": row["title"],
-        "description": "",
-        "time": time_str,
-        "portions": "",
+        "description": row["description"] or "",
+        "time": f"{row['cooking_time_min']} минут",
+        "portions": row["portions"],
         "ingredients": [
-            {"name": r["name"], "quantity": (r["amount"] or "").strip()}
+            {"name": r["name"], "quantity": format_amount(r["quantity"], r["unit"])}
             for r in ing_rows
         ],
         "steps": steps,
     })
 
 
+# =========== АВТОРИЗАЦИЯ И ЛИЧНЫЙ КАБИНЕТ ===========
+
+@app.post("/api/auth/register")
+def api_register():
+    data = request.get_json(silent=True) or {}
+    user, err = register_user(
+        email=data.get("email", ""),
+        username=data.get("username", ""),
+        password=data.get("password", ""),
+    )
+    if err:
+        return jsonify({"error": err}), 400
+    session["user_id"] = user["id"]
+    return jsonify({"user": user}), 201
+
+
+@app.post("/api/auth/login")
+def api_login():
+    data = request.get_json(silent=True) or {}
+    user, err = authenticate_user(
+        email=data.get("email", ""),
+        password=data.get("password", ""),
+    )
+    if err:
+        return jsonify({"error": err}), 401
+    session["user_id"] = user["id"]
+    return jsonify({"user": user})
+
+
+@app.post("/api/auth/logout")
+def api_logout():
+    session.pop("user_id", None)
+    return jsonify({"ok": True})
+
+
+@app.get("/api/auth/me")
+def api_me():
+    user = get_user_by_id(session.get("user_id"))
+    return jsonify({"user": user})
+
+
+@app.get("/api/profile")
+@login_required
+def api_profile():
+    user = get_user_by_id(session["user_id"])
+    fridge = get_user_fridge(user["id"])
+    return jsonify({"user": user, "fridge": fridge})
+
+
+@app.post("/api/profile/fridge")
+@login_required
+def api_fridge_add():
+    data = request.get_json(silent=True) or {}
+    raw_qty = data.get("quantity")
+    qty = None
+    if raw_qty not in (None, ""):
+        try:
+            qty = float(raw_qty)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Некорректное количество"}), 400
+
+    ok, err = add_or_update_fridge_item(
+        user_id=session["user_id"],
+        ingredient_name=data.get("name", ""),
+        quantity=qty,
+        unit=data.get("unit"),
+    )
+    if not ok:
+        return jsonify({"error": err}), 400
+    return jsonify({"fridge": get_user_fridge(session["user_id"])}), 201
+
+
+@app.delete("/api/profile/fridge/<int:ingredient_id>")
+@login_required
+def api_fridge_delete(ingredient_id: int):
+    remove_fridge_item(session["user_id"], ingredient_id)
+    return jsonify({"fridge": get_user_fridge(session["user_id"])})
+
+
 if __name__ == "__main__":
     if not os.path.exists(DB_PATH):
         print(f"❌ База данных не найдена: {DB_PATH}")
     else:
+        ensure_auth_tables()
         app.run(host=HOST, port=PORT, debug=DEBUG)
