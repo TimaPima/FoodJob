@@ -1,6 +1,7 @@
 import json
 import os
 from functools import wraps
+from pathlib import Path
 from flask import Flask, jsonify, render_template, request, session
 
 from database import DB_PATH, get_db
@@ -19,7 +20,12 @@ HOST = os.getenv("HOST", "127.0.0.1")
 PORT = int(os.getenv("PORT", "5010"))
 DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
 
-app = Flask(__name__)
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+app = Flask(
+    __name__,
+    template_folder=str(FRONTEND_DIR / "templates"),
+    static_folder=str(FRONTEND_DIR / "static"),
+)
 app.secret_key = os.getenv("SECRET_KEY", "dev-change-me-in-prod")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
