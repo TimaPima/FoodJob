@@ -1,0 +1,307 @@
+.active-nav {
+  background-color: #ffffff;
+  font-weight: 700;
+}
+
+.active-profile {
+  background-color: #ffffff;
+  color: #359F1B;
+}
+
+.profile-page {
+  max-width: 1000px;
+}
+
+.profile-layout {
+  display: flex;
+  gap: 30px;
+  width: 100%;
+  align-items: flex-start;
+}
+
+/* Прячем радиокнопки */
+.tab-radio {
+  display: none;
+}
+
+/* ================= ЛЕВАЯ КАРТОЧКА ПРОФИЛЯ ================= */
+.profile-sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  background-color: #86c261;
+  border-radius: 16px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffffff;
+}
+
+.avatar-wrapper {
+  width: 105px;
+  height: 105px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  overflow: hidden;
+  background-color: #d9f2cb;
+  margin-bottom: 12px;
+}
+
+.profile-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.user-name {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.user-email {
+  font-size: 13px;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+.user-stats {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  padding: 10px;
+  margin: 18px 0;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-num {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 12px;
+}
+
+/* Кнопки-label переключения вкладок */
+.profile-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.profile-tab-btn {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 2px solid #359F1B;
+  background-color: #d9f2cb;
+  color: #2b5919;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s;
+}
+
+.profile-tab-btn:hover {
+  background-color: #ffffff;
+}
+
+/* Подсветка активной кнопки через CSS */
+#radio-fav:checked ~ .profile-sidebar .label-fav,
+#radio-pref:checked ~ .profile-sidebar .label-pref,
+#radio-set:checked ~ .profile-sidebar .label-set {
+  background-color: #359F1B;
+  color: #ffffff;
+}
+
+.logout-btn {
+  font-size: 13px;
+  color: #ffffff;
+  text-decoration: underline;
+  opacity: 0.9;
+}
+
+/* ================= ПРАВАЯ ОБЛАСТЬ КОНТЕНТА ================= */
+.profile-content {
+  flex: 1;
+  width: 100%;
+}
+
+/* Скрываем все панели по умолчанию */
+.tab-panel {
+  display: none;
+}
+
+/* Показываем выбранную панель через CSS */
+#radio-fav:checked ~ .profile-content .panel-fav,
+#radio-pref:checked ~ .profile-content .panel-pref,
+#radio-set:checked ~ .profile-content .panel-set {
+  display: block;
+}
+
+.section-heading {
+  font-size: 24px;
+  color: #359F1B;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.section-sub {
+  font-size: 14px;
+  color: #5b993c;
+  margin-bottom: 18px;
+}
+
+.profile-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Список бегунков в предпочтениях */
+.prefs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  background-color: #eaf7e1;
+  border: 2px solid #86c261;
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Бегунок (Switch) */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 54px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ffffff;
+  border: 2px solid #359F1B;
+  border-radius: 34px;
+  transition: 0.3s;
+}
+
+.slider::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #359F1B;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+.switch input:checked + .slider {
+  background-color: #d9f2cb;
+}
+
+.switch input:checked + .slider::before {
+  transform: translateX(26px);
+  background-color: #257a10;
+}
+
+/* Форма настроек */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 420px;
+}
+
+.settings-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-form input {
+  padding: 10px 16px;
+  border: 2px solid #86c261;
+  border-radius: 20px;
+  background-color: #eaf7e1;
+  color: #2b5919;
+  font-size: 15px;
+  outline: none;
+}
+
+.settings-form input:focus {
+  background-color: #ffffff;
+}
+
+.save-btn {
+  background-color: #359F1B;
+  color: #ffffff;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 25px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: background-color 0.2s;
+}
+
+.save-btn:hover {
+  background-color: #287c13;
+}
+
+/* ================= АДАПТИВ ПОД ТЕЛЕФОН ================= */
+@media (max-width: 768px) {
+  .profile-layout {
+    flex-direction: column;
+  }
+
+  .profile-sidebar {
+    width: 100%;
+  }
+
+  .profile-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 450px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}

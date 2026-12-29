@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Job — Фильтры</title>
+  <link rel="stylesheet" href="main.css">
+  <link rel="stylesheet" href="filters.css">
+</head>
+<body>
+
+  <!-- ШАПКА -->
+  <header>
+    <a href="main.html" class="logo">
+      <span>Food</span>
+      <span>Job</span>
+    </a>
+
+    <nav class="nav-links" id="navMenu">
+      <a href="filters.html" class="nav-btn active-nav">фильтры</a>
+      <a href="search.html" class="nav-btn">рецепты</a>
+      <a href="#" class="nav-btn">отзывы</a>
+      <a href="#" class="nav-btn">избранное</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="burger-btn" id="burgerBtn" aria-label="Открыть меню">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <a href="#" class="profile-icon" title="Личный кабинет">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- ОСНОВНАЯ ЧАСТЬ ПО МАКЕТУ FRAME 71 -->
+  <main class="filters-page">
+    <div class="figma-filters-layout">
+      
+      <!-- ЛЕВАЯ КОЛОНКА: Разделы -->
+      <div class="sections-column">
+        <h2 class="sections-title">Разделы:</h2>
+        <div class="sections-list" id="sectionsList">
+          <button class="section-pill active" data-category="all">Все блюда</button>
+          <button class="section-pill" data-category="breakfast">Завтраки</button>
+          <button class="section-pill" data-category="lunch">Обеды и супы</button>
+          <button class="section-pill" data-category="dinner">Ужины и горячее</button>
+          <button class="section-pill" data-category="salad">Салаты</button>
+          <button class="section-pill" data-category="dessert">Десерты и выпечка</button>
+          <button class="section-pill" data-category="drink">Напитки</button>
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА: Зелёная плашка с бегунками -->
+      <div class="toggles-board">
+        <div class="toggle-row">
+          <div class="param-pill">До 20 минут</div>
+          <label class="switch">
+            <input type="checkbox" class="filter-toggle" value="fast">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="param-pill">Без мяса (Веган)</div>
+          <label class="switch">
+            <input type="checkbox" class="filter-toggle" value="vegan">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="param-pill">ПП / Низкокалорийное</div>
+          <label class="switch">
+            <input type="checkbox" class="filter-toggle" value="pp">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="param-pill">Без глютена</div>
+          <label class="switch">
+            <input type="checkbox" class="filter-toggle" value="glutenFree">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="param-pill">Без сахара</div>
+          <label class="switch">
+            <input type="checkbox" class="filter-toggle" value="sugarFree">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="param-pill">Из 5 ингредиентов</div>
+          <label class="switch">
+            <input type="checkbox" class="filter-toggle" value="simple">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="param-pill">В духовке</div>
+          <label class="switch">
+            <input type="checkbox" class="filter-toggle" value="oven">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- РЕЗУЛЬТАТЫ ПОДБОРКИ НИЖЕ -->
+    <section class="results-section">
+      <h3 class="results-heading">Подходящие рецепты:</h3>
+      <div class="cards-grid" id="recipesContainer"></div>
+    </section>
+  </main>
+
+  <!-- ПОДВАЛ -->
+  <footer>
+    <div class="footer-container">
+      <div class="footer-col">
+        <span>Защищено авторскими правами</span>
+        <span>и т.д.</span>
+      </div>
+      <div class="footer-col">
+        <a href="#">Брендбук Food Job</a>
+        <a href="#">Политика конфиденциальности</a>
+      </div>
+      <div class="footer-col">
+        <span>Контакты: info@foodjob.ru</span>
+        <span>+7 (999) 000-00-00</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Бургер-меню
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navMenu = document.getElementById('navMenu');
+    burgerBtn.addEventListener('click', () => navMenu.classList.toggle('active'));
+
+    // БАЗА РЕЦЕПТОВ (JSON)
+    const recipesData = [
+      {
+        title: "Паста Болоньезе",
+        rating: "4.9 ★",
+        category: "dinner",
+        tags: ["simple"],
+        img: "https://yandex.net"
+      },
+      {
+        title: "Овсянка с ягодами",
+        rating: "4.8 ★",
+        category: "breakfast",
+        tags: ["fast", "vegan", "pp", "sugarFree", "simple"],
+        img: "https://yandex.net"
+      },
+      {
+        title: "Запечённые овощи",
+        rating: "4.7 ★",
+        category: "lunch",
+        tags: ["vegan", "pp", "glutenFree", "sugarFree", "oven"],
+        img: "https://yandex.net"
+      },
+      {
+        title: "ПП-чизкейк без сахара",
+        rating: "5.0 ★",
+        category: "dessert",
+        tags: ["pp", "sugarFree", "oven"],
+        img: "https://yandex.net"
+      }
+    ];
+
+    let selectedCategory = 'all';
+    const sectionButtons = document.querySelectorAll('.section-pill');
+    const toggles = document.querySelectorAll('.filter-toggle');
+    const container = document.getElementById('recipesContainer');
+
+    // Выбор раздела слева
+    sectionButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        sectionButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedCategory = btn.dataset.category;
+        filterAndRender();
+      });
+    });
+
+    // Переключение бегунков справа
+    toggles.forEach(toggle => {
+      toggle.addEventListener('change', filterAndRender);
+    });
+
+    function filterAndRender() {
+      const activeTags = Array.from(toggles)
+        .filter(t => t.checked)
+        .map(t => t.value);
+
+      const filtered = recipesData.filter(recipe => {
+        const matchCategory = selectedCategory === 'all' || recipe.category === selectedCategory;
+        const matchTags = activeTags.every(tag => recipe.tags.includes(tag));
+        return matchCategory && matchTags;
+      });
+
+      container.innerHTML = '';
+      if (filtered.length === 0) {
+        container.innerHTML = '<p class="empty-msg">Нет рецептов с таким набором бегунков — попробуй отключить один из фильтров</p>';
+        return;
+      }
+
+      filtered.forEach(item => {
+        container.innerHTML += `
+          <a href="#" class="recipe-card">
+            <img src="${item.img}" alt="${item.title}" class="card-img">
+            <div class="card-title">${item.title}</div>
+            <div class="card-rating">${item.rating}</div>
+          </a>
+        `;
+      });
+    }
+
+    // Отрисовка при загрузке
+    filterAndRender();
+  </script>
+</body>
+</html>

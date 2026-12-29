@@ -1,0 +1,320 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #ffffff;
+  color: #2b5919;
+}
+
+/* ================= ШАПКА ================= */
+header {
+  background-color: #86c261;
+  padding: 12px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+}
+
+/* Логотип Food Job со сдвигом */
+.logo {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 20px;
+  user-select: none;
+}
+
+.logo span:last-child {
+  margin-left: 16px;
+}
+
+/* Навигация */
+.nav-links {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.nav-btn {
+  background-color: #d9f2cb;
+  color: #2b5919;
+  text-decoration: none;
+  padding: 6px 22px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.nav-btn:hover {
+  background-color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Иконка профиля и бургер для телефона */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.profile-icon {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.burger-btn {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.burger-btn span {
+  display: block;
+  width: 26px;
+  height: 3px;
+  background-color: #ffffff;
+  border-radius: 2px;
+}
+
+/* ================= ОСНОВНОЙ КОНТЕНТ ================= */
+main {
+  flex: 1;
+  max-width: 1000px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 40px 20px 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero-title {
+  font-size: 32px;
+  font-weight: 500;
+  color: #4a8f29;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+/* Поисковая строка */
+.search-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: 45px;
+}
+
+.search-input {
+  flex: 1;
+  padding: 10px 20px;
+  border: 2px solid #86c261;
+  border-radius: 25px;
+  background-color: #eaf7e1;
+  color: #2b5919;
+  font-size: 15px;
+  text-align: center;
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: #5b993c;
+}
+
+.search-input:focus {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(134, 194, 97, 0.3);
+}
+
+.search-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #86c261;
+  background-color: #ffffff;
+  color: #4a8f29;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s;
+}
+
+.search-btn:hover {
+  background-color: #eaf7e1;
+}
+
+/* Сетка карточек рецептов */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  width: 100%;
+}
+
+.recipe-card {
+  background-color: #d9f2cb;
+  border: 3px solid #86c261;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 14px;
+  text-decoration: none;
+  color: #2b5919;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.recipe-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(53, 159, 27, 0.15);
+}
+
+.card-img {
+  width: 100%;
+  height: 145px;
+  object-fit: cover;
+  border-bottom: 2px solid #86c261;
+  background-color: #ffffff;
+  display: block;
+}
+
+.card-title {
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  padding: 0 10px;
+}
+
+.card-rating {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #359F1B;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ================= ПОДВАЛ ================= */
+footer {
+  background-color: #359F1B;
+  color: #ffffff;
+  padding: 20px 30px;
+  font-size: 13px;
+}
+
+.footer-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer-col a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.footer-col a:hover {
+  text-decoration: underline;
+}
+
+/* ================= АДАПТИВ ПОД ТЕЛЕФОН ================= */
+@media (max-width: 820px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  header {
+    padding: 12px 16px;
+  }
+
+  .nav-links {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background-color: #86c261;
+    padding: 15px 16px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+  }
+
+  .nav-links.active {
+    display: flex;
+  }
+
+  .nav-btn {
+    text-align: center;
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  .burger-btn {
+    display: flex;
+  }
+
+  .hero-title {
+    font-size: 26px;
+  }
+
+  .search-wrapper {
+    margin-bottom: 30px;
+  }
+
+  .footer-container {
+    flex-direction: column;
+    text-align: left;
+  }
+}
+
+@media (max-width: 400px) {
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+}

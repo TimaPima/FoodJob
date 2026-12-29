@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Job — Главная</title>
+  <link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+  <!-- ШАПКА -->
+  <header>
+    <a href="#" class="logo">
+      <span>Food</span>
+      <span>Job</span>
+    </a>
+
+   <nav class="nav-links" id="navMenu">
+      <a href="filters.html" class="nav-btn">фильтры</a>
+      <a href="search.html" class="nav-btn">рецепты</a>
+      <a href="reviews.html" class="nav-btn">отзывы</a>
+      <a href="favorites.html" class="nav-btn">избранное</a>
+   </nav>
+
+    <div class="header-actions">
+      <button class="burger-btn" id="burgerBtn" aria-label="Открыть меню">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <a href="#" class="profile-icon" title="Личный кабинет">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- ОСНОВНАЯ ЧАСТЬ -->
+  <main>
+    <h1 class="hero-title">Food Job</h1>
+
+    <form class="search-wrapper" onsubmit="event.preventDefault();">
+      <input type="text" class="search-input" placeholder="Найдется все">
+      <button type="submit" class="search-btn" aria-label="Поиск">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+    </form>
+
+    <!-- Карточки рецептов -->
+    <section class="cards-grid">
+      <a href="#" class="recipe-card">
+        <img src="https://avatars.mds.yandex.net/i?id=5fa3600a74a86f339deb5b557429fcf61cdc50bb-3493287-images-thumbs&n=13" alt="Блюдо" class="card-img">
+        <div class="card-title">Название</div>
+        <div class="card-rating">4.9 ★</div>
+      </a>
+
+      <a href="#" class="recipe-card">
+        <img src="https://avatars.mds.yandex.net/i?id=5fa3600a74a86f339deb5b557429fcf61cdc50bb-3493287-images-thumbs&n=13" alt="Блюдо" class="card-img">
+        <div class="card-title">Название</div>
+        <div class="card-rating">4.8 ★</div>
+      </a>
+
+      <a href="#" class="recipe-card">
+        <img src="https://avatars.mds.yandex.net/i?id=5fa3600a74a86f339deb5b557429fcf61cdc50bb-3493287-images-thumbs&n=13" alt="Блюдо" class="card-img">
+        <div class="card-title">Название</div>
+        <div class="card-rating">5.0 ★</div>
+      </a>
+
+      <a href="#" class="recipe-card">
+        <img src="https://avatars.mds.yandex.net/i?id=5fa3600a74a86f339deb5b557429fcf61cdc50bb-3493287-images-thumbs&n=13" alt="Блюдо" class="card-img">
+        <div class="card-title">Название</div>
+        <div class="card-rating">4.7 ★</div>
+      </a>
+    </section>
+  </main>
+
+  <!-- ПОДВАЛ -->
+  <footer>
+    <div class="footer-container">
+      <div class="footer-col">
+        <span>Защищено авторскими правами</span>
+        <span>и т.д.</span>
+      </div>
+      <div class="footer-col">
+        <a href="#">Брендбук Food Job</a>
+        <a href="#">Политика конфиденциальности</a>
+      </div>
+      <div class="footer-col">
+        <span>Контакты: info@foodjob.ru</span>
+        <span>+7 (999) 000-00-00</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navMenu = document.getElementById('navMenu');
+
+    burgerBtn.addEventListener('click', () => {
+      navMenu.classList.toggle('active');
+    });
+  </script>
+</body>
+</html>
